@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Как мы работаем</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gray-900: #101828;
+    --gray-400: #98a2b3;
+    --gray-300: #d0d5dd;
+    --accent: #0be9b3;
+    --white: #ffffff;
+
+    /* animation drivers, updated from JS (0..1) */
+    --dim: 0;      /* grid dims / nav rail draws */
+    --border: 0;   /* dotted frame draws */
+    --labels: 0;   /* wave labels */
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: auto; }
+  body {
+    background: var(--gray-900);
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--white);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Scroll scene (pin) ---------- */
+  .scene { position: relative; height: 520vh; }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .container {
+    width: 1180px;
+    max-width: 100%;
+    display: flex;
+    gap: 19px;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+    transform-origin: center center;
+  }
+
+  /* ---------- Navigation ---------- */
+  .nav {
+    width: 180px;
+    flex-shrink: 0;
+    align-self: stretch;
+    max-height: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .logo { width: 20px; height: 16px; flex-shrink: 0; }
+  .logo svg { display: block; width: 100%; height: 100%; }
+
+  .nav-list {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 16px;
+  }
+
+  /* continuous rail line that draws down on scroll */
+  .rail {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: var(--gray-400);
+    opacity: .45;
+    transform: scaleY(var(--dim));
+    transform-origin: top center;
+  }
+
+  .nav-item {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .nav-item .tick {
+    position: relative;
+    width: 1px;
+    height: 35px;
+    margin-left: -16px;      /* sit on the rail */
+    background: var(--gray-400);
+    flex-shrink: 0;
+    align-self: center;
+    opacity: .7;
+  }
+  /* active item grows to create the middle gap (matches Figma) */
+  .nav-item.active { flex: 1 1 0; align-items: stretch; }
+  /* selected long block — solid teal by default, no glow */
+  .nav-item.active .tick {
+    height: auto;
+    align-self: stretch;
+    width: 2px;
+    background: var(--accent);
+    opacity: 1;
+  }
+
+  .nav-item a {
+    font-size: 16px;
+    line-height: 1.1;
+    letter-spacing: -0.8px;
+    color: var(--gray-300);
+    text-decoration: none;
+    align-self: center;
+    transition: color 0.15s ease;
+  }
+  .nav-item.active a { color: var(--white); align-self: flex-start; }
+  .nav-item a:hover { color: var(--white); }
+
+  /* ---------- Right column ---------- */
+  .main {
+    width: 980px;
+    display: flex;
+    flex-direction: column;
+    gap: 100px;   /* room for the labels row between heading and the frame */
+  }
+
+  /* Heading paragraph — fades in as a whole (Figma: 38 / 1.1 / -1.9) */
+  .lead {
+    font-size: clamp(24px, 2.64vw, 38px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -1.9px;
+    max-width: 981px;
+    opacity: 0;
+    transform: translateY(10px);
+    will-change: opacity, transform;
+  }
+  .lead .gray { color: var(--gray-400); }
+  .lead .white { color: var(--white); }
+
+  /* ---------- Content grid + overlays ---------- */
+  .grid-wrap { position: relative; }
+
+  .content {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    opacity: calc(1 - 0.88 * var(--dim));
+  }
+  .row { width: 281px; flex-shrink: 0; display: flex; flex-direction: column; gap: 32px; }
+
+  .heading { display: flex; gap: 16px; align-items: center; }
+  .heading h2 {
+    font-size: 32px; font-weight: 400; letter-spacing: -1.6px;
+    color: var(--white); white-space: nowrap;
+  }
+  .heading .dots { width: 17px; height: 12px; flex-shrink: 0; transform: rotate(90deg); }
+  .heading .dots svg { display: block; width: 12px; height: 17px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+  .tag {
+    border: 1px solid var(--gray-400); padding: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12.871px; line-height: 1.1; letter-spacing: -0.6435px;
+    color: var(--white); white-space: nowrap; cursor: default;
+  }
+  .tag.full { width: 100%; justify-content: space-between; }
+  .tag .help { width: 12px; height: 12px; flex-shrink: 0; margin-left: 8px; }
+  .tag .help svg { display: block; width: 100%; height: 100%; }
+
+  /* wave labels above the frame */
+  .wave-labels {
+    position: absolute;
+    left: -14px; right: -14px; top: -44px;
+    display: flex; justify-content: space-between;
+    font-size: 11px; letter-spacing: 1.4px; color: var(--gray-400);
+    text-transform: uppercase;
+    opacity: var(--labels);
+    transform: translateY(calc(8px * (1 - var(--labels))));
+    pointer-events: none;
+  }
+  .wave-labels .lbl { display: inline-flex; align-items: center; gap: 8px; }
+  .wave-labels .dot { width: 5px; height: 5px; border-radius: 50%; }
+  .wave-labels .lbl.left .dot { background: var(--accent); }
+  .wave-labels .lbl.right .dot { background: var(--white); }
+
+  /* wave canvas + dotted frame sit over the (dimmed) grid */
+  .wave-canvas, .frame-svg {
+    position: absolute;
+    left: -14px; top: -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 28px);
+    pointer-events: none;
+  }
+  .wave-canvas { z-index: 1; }
+  .frame-svg { z-index: 2; overflow: visible; }
+  .content, .heading, .tags { position: relative; z-index: 0; }
+  .wave-labels { z-index: 3; }
+
+  /* ---------- Fallback (mobile / reduced motion): plain composed page ---------- */
+  .static-mode .scene { height: auto; }
+  .static-mode .pin { position: static; height: auto; min-height: 100vh; padding: 40px 0; }
+  .static-mode .content { opacity: 1; }
+  .static-mode .grid-wrap { transform: none !important; }
+  .static-mode .lead { opacity: 1 !important; transform: none !important; }
+  .static-mode .wave-canvas, .static-mode .frame-svg, .static-mode .wave-labels { display: none; }
+  .static-mode .rail { transform: scaleY(1); }
+
+  @media (max-width: 960px) {
+    .container { flex-direction: column; align-items: flex-start; gap: 36px; padding: 40px 16px; }
+    .nav { flex-direction: row; flex-wrap: wrap; width: 100%; max-height: none; gap: 16px 24px; align-items: center; }
+    .nav-list { flex-direction: row; flex-wrap: wrap; gap: 14px 22px; padding-left: 0; }
+    .rail { display: none; }
+    .nav-item .tick { display: none; }
+    .nav-item.active { flex: 0 0 auto; }
+    .main { width: 100%; gap: 28px; }
+    .lead { min-height: 0; letter-spacing: -1px; }
+    .content { flex-wrap: wrap; gap: 32px; }
+    .row { width: 100%; max-width: 340px; }
+  }
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+  <div class="pin">
+    <div class="container" id="container">
+
+      <!-- Navigation -->
+      <nav class="nav">
+        <a class="logo" href="#" aria-label="Logo">
+          <svg viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.64223 0.0117181H0V15.984H2.64223V0.0117181Z" fill="white"/>
+            <path d="M12.0864 8.06648L10.7013 10.7771L8.03259 15.9883H5.18745L9.32503 8.08792L5.18745 0.0117181H7.87379L10.7145 5.43732L12.0864 8.06648Z" fill="white"/>
+            <path d="M13.0965 8.0782L14.486 10.7889L17.1547 16H19.9999L15.8623 8.09964L19.9999 0.0234362H17.3135L14.4728 5.44903L13.0965 8.0782Z" fill="white"/>
+          </svg>
+        </a>
+        <div class="nav-list">
+          <span class="rail"></span>
+          <div class="nav-item"><span class="tick"></span><a href="#">Мы</a></div>
+          <div class="nav-item"><span class="tick"></span><a href="#">Кейсы</a></div>
+          <div class="nav-item active"><span class="tick"></span><a href="#">Как мы работаем</a></div>
+          <div class="nav-item"><span class="tick"></span><a href="#">Экспертиза</a></div>
+          <div class="nav-item"><span class="tick"></span><a href="#">Когда звать нас</a></div>
+          <div class="nav-item"><span class="tick"></span><a href="#">Команда</a></div>
+          <div class="nav-item"><span class="tick"></span><a href="#">Клиенты</a></div>
+        </div>
+      </nav>
+
+      <!-- Right column -->
+      <div class="main">
+
+        <!-- Lead paragraph -->
+        <p class="lead" id="lead"><span class="w white">Вокруг </span><span class="w white">продукта </span><span class="w white">выстраиваем </span><span class="w white">юридическую </span><span class="w white">и </span><span class="w white">финансовую </span><span class="w white">архитектуру. </span><span class="w gray">Проектируем </span><span class="w gray">договорные </span><span class="w gray">модели, </span><span class="w gray">схемы </span><span class="w gray">расчётов </span><span class="w gray">и </span><span class="w gray">денежные </span><span class="w gray">потоки </span><span class="w gray">под </span><span class="w gray">его </span><span class="w gray">механику, </span><span class="w white">чтобы </span><span class="w white">сделать </span><span class="w white">бизнес-модель </span><span class="w white">рабочей.</span></p>
+
+        <!-- Content grid with overlays -->
+        <div class="grid-wrap" id="gridWrap">
+          <div class="wave-labels">
+            <span class="lbl left"><span class="dot"></span>Финансовые потоки</span>
+            <span class="lbl right"><span class="dot"></span>Юридический контур</span>
+          </div>
+
+          <canvas class="wave-canvas" id="waveCanvas"></canvas>
+
+          <svg class="frame-svg" id="frameSvg" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <mask id="drawMask">
+                <rect id="drawRect" x="1" y="1" fill="none" stroke="#fff" stroke-width="6"
+                      pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+              </mask>
+            </defs>
+            <rect id="dotRect" x="1" y="1" fill="none" stroke="#98a2b3" stroke-width="1.4"
+                  stroke-dasharray="1.4 6.5" stroke-linecap="round" mask="url(#drawMask)" />
+          </svg>
+
+          <div class="content">
+            <!-- 01 Discovery -->
+            <section class="row">
+              <div class="heading">
+                <h2>01 Discovery</h2>
+                <span class="dots">
+                  <svg viewBox="0 0 12 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="6" cy="13" r="1" fill="#0BE9B3"/><circle cx="6" cy="16" r="1" fill="#0BE9B3"/>
+                    <circle cx="6" cy="10" r="1" fill="#0BE9B3"/><circle cx="6" cy="7" r="1" fill="#0BE9B3"/>
+                    <circle cx="6" cy="4" r="1" fill="#0BE9B3"/><circle cx="6" cy="1" r="1" fill="#0BE9B3"/>
+                    <circle cx="9" cy="4" r="1" fill="#0BE9B3"/><circle cx="3" cy="4" r="1" fill="#0BE9B3"/>
+                    <circle cx="0.5" cy="7" r="0.5" fill="#0BE9B3"/><circle cx="11.5" cy="7" r="0.5" fill="#0BE9B3"/>
+                  </svg>
+                </span>
+              </div>
+              <div class="tags">
+                <div class="tag full"><span>PDR</span><span class="help"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.545 4.5C4.66255 4.16583 4.89458 3.88405 5.19998 3.70457C5.50538 3.52508 5.86445 3.45947 6.21359 3.51936C6.56273 3.57924 6.87941 3.76076 7.10754 4.03176C7.33567 4.30277 7.46053 4.64576 7.46 5C7.46 6 5.96 6.5 5.96 6.5M6 8.5H6.005M11 6C11 8.76142 8.76142 11 6 11C3.23858 11 1 8.76142 1 6C1 3.23858 3.23858 1 6 1C8.76142 1 11 3.23858 11 6Z" stroke="#98A2B3" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                <div class="tag">Анализ рынка</div>
+                <div class="tag">Глубинные интервью</div>
+                <div class="tag">JTBD</div>
+                <div class="tag">Ценностное предложение</div>
+                <div class="tag">Бэклог гипотез</div>
+              </div>
+            </section>
+
+            <!-- 02 Delivery -->
+            <section class="row">
+              <div class="heading">
+                <h2>02 Delivery</h2>
+                <span class="dots">
+                  <svg viewBox="0 0 12 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="6" cy="13" r="1" fill="#0BE9B3"/><circle cx="6" cy="16" r="1" fill="#0BE9B3"/>
+                    <circle cx="6" cy="10" r="1" fill="#0BE9B3"/><circle cx="6" cy="7" r="1" fill="#0BE9B3"/>
+                    <circle cx="6" cy="4" r="1" fill="#0BE9B3"/><circle cx="6" cy="1" r="1" fill="#0BE9B3"/>
+                    <circle cx="9" cy="4" r="1" fill="#0BE9B3"/><circle cx="3" cy="4" r="1" fill="#0BE9B3"/>
+                    <circle cx="0.5" cy="7" r="0.5" fill="#0BE9B3"/><circle cx="11.5" cy="7" r="0.5" fill="#0BE9B3"/>
+                  </svg>
+                </span>
+              </div>
+              <div class="tags">
+                <div class="tag full"><span>MVP + Техническая документация</span><span class="help"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.545 4.5C4.66255 4.16583 4.89458 3.88405 5.19998 3.70457C5.50538 3.52508 5.86445 3.45947 6.21359 3.51936C6.56273 3.57924 6.87941 3.76076 7.10754 4.03176C7.33567 4.30277 7.46053 4.64576 7.46 5C7.46 6 5.96 6.5 5.96 6.5M6 8.5H6.005M11 6C11 8.76142 8.76142 11 6 11C3.23858 11 1 8.76142 1 6C1 3.23858 3.23858 1 6 1C8.76142 1 11 3.23858 11 6Z" stroke="#98A2B3" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                <div class="tag">UI/UX дизайн</div>
+                <div class="tag">Архитектура</div>
+                <div class="tag">Разработка/API</div>
+                <div class="tag">OA</div>
+                <div class="tag">Релиз</div>
+              </div>
+            </section>
+
+            <!-- 03 Analysis -->
+            <section class="row">
+              <div class="heading">
+                <h2>03 Analysis</h2>
+                <span class="dots">
+                  <svg viewBox="0 0 12 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="6" cy="13" r="1" fill="#0BE9B3"/><circle cx="6" cy="16" r="1" fill="#0BE9B3"/>
+                    <circle cx="6" cy="10" r="1" fill="#0BE9B3"/><circle cx="6" cy="7" r="1" fill="#0BE9B3"/>
+                    <circle cx="6" cy="4" r="1" fill="#0BE9B3"/><circle cx="6" cy="1" r="1" fill="#0BE9B3"/>
+                    <circle cx="9" cy="4" r="1" fill="#0BE9B3"/><circle cx="3" cy="4" r="1" fill="#0BE9B3"/>
+                    <circle cx="0.5" cy="7" r="0.5" fill="#0BE9B3"/><circle cx="11.5" cy="7" r="0.5" fill="#0BE9B3"/>
+                  </svg>
+                </span>
+              </div>
+              <div class="tags">
+                <div class="tag full"><span>Решение</span><span class="help"><svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.545 4.5C4.66255 4.16583 4.89458 3.88405 5.19998 3.70457C5.50538 3.52508 5.86445 3.45947 6.21359 3.51936C6.56273 3.57924 6.87941 3.76076 7.10754 4.03176C7.33567 4.30277 7.46053 4.64576 7.46 5C7.46 6 5.96 6.5 5.96 6.5M6 8.5H6.005M11 6C11 8.76142 8.76142 11 6 11C3.23858 11 1 8.76142 1 6C1 3.23858 3.23858 1 6 1C8.76142 1 11 3.23858 11 6Z" stroke="#98A2B3" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                <div class="tag">Продуктовая аналитика</div>
+                <div class="tag">A/B тесты</div>
+                <div class="tag">Юнит-экономика (LTV/CAC)</div>
+                <div class="tag">Воронки (AARRR)</div>
+                <div class="tag">Retention/Когорты</div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var smooth = function (a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+
+  var root = document.documentElement;
+  var scene = document.getElementById('scene');
+  var container = document.getElementById('container');
+  var lead = document.getElementById('lead');
+  var drawRect = document.getElementById('drawRect');
+  var dotRect = document.getElementById('dotRect');
+  var frameSvg = document.getElementById('frameSvg');
+  var gridWrap = document.getElementById('gridWrap');
+  var canvas = document.getElementById('waveCanvas');
+  var ctx = canvas.getContext('2d');
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isStatic = false;
+
+  // ---- responsive frame + canvas sizing ----
+  var box = { w: 0, h: 0 };
+  var shiftUp = 0;   // how far the grid sits above its resting spot at load (centred)
+  function sizeStage() {
+    var pad = 14;
+    var w = gridWrap.clientWidth + pad * 2;
+    var h = gridWrap.clientHeight + pad * 2;
+    box.w = w; box.h = h;
+
+    // grid is centred on load, then descends by this much as it dims
+    shiftUp = (lead.offsetHeight + 100) / 2;
+
+    frameSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    drawRect.setAttribute('width', w - 2); drawRect.setAttribute('height', h - 2);
+    dotRect.setAttribute('width', w - 2); dotRect.setAttribute('height', h - 2);
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // scale the whole block down if it doesn't fit the viewport height
+    if (!isStatic) {
+      container.style.transform = 'none';
+      var need = container.offsetHeight;
+      var avail = window.innerHeight;
+      var s = Math.min(1, (avail - 24) / need);
+      container.style.transform = s < 1 ? 'scale(' + s + ')' : 'none';
+    } else {
+      container.style.transform = 'none';
+    }
+  }
+
+  // ---- scroll-driven state ----
+  function apply(p) {
+    var dim = smooth(0.00, 0.18, p);
+    var head = smooth(0.16, 0.46, p);
+    var border = smooth(0.46, 0.66, p);
+    var wave = smooth(0.62, 0.92, p);
+    var labels = smooth(0.86, 1.00, p);
+
+    root.style.setProperty('--dim', dim.toFixed(4));
+    root.style.setProperty('--border', border.toFixed(4));
+    root.style.setProperty('--labels', labels.toFixed(4));
+    drawRect.setAttribute('stroke-dashoffset', (100 * (1 - border)).toFixed(2));
+
+    // grid: centred on load, descends to resting spot as it dims
+    gridWrap.style.transform = 'translateY(' + (-shiftUp * (1 - dim)).toFixed(2) + 'px)';
+
+    // heading: whole line fades in smoothly (not per-word)
+    lead.style.opacity = head.toFixed(4);
+    lead.style.transform = 'translateY(' + (10 * (1 - head)).toFixed(2) + 'px)';
+
+    waveState.opacity = wave;
+    waveState.amp = wave;
+  }
+
+  function onScroll() {
+    var total = scene.offsetHeight - window.innerHeight;
+    var p = total > 0 ? clamp(-scene.getBoundingClientRect().top / total, 0, 1) : 0;
+    apply(p);
+  }
+
+  // ---- wave field (halftone, always animating) ----
+  var waveState = { opacity: 0, amp: 0 };
+  function drawWaves(now) {
+    requestAnimationFrame(drawWaves);
+    var W = box.w, H = box.h;
+    ctx.clearRect(0, 0, W, H);
+    var op = waveState.opacity, amp = waveState.amp;
+    if (op < 0.01 || W === 0) return;
+
+    var t = now / 1000;
+    var step = 14;
+    for (var y = 5; y < H; y += step) {
+      for (var x = 5; x < W; x += step) {
+        var nx = x / W, ny = y / H;
+        var u = nx - (ny - 0.5) * 0.45;
+        var s1 = Math.sin(u * 7.6 - t * 1.4);
+        var s2 = Math.sin((nx * 4.2 + ny * 5.4) - t * 0.95 + 1.3);
+        var v = (s1 * 0.62 + s2 * 0.38) * 0.5 + 0.5;
+
+        // two flowing diagonal ribbons (bottom-left -> top-right), moving
+        var diag = nx * 0.62 + (1 - ny) * 0.9;
+        var c1 = 0.30 + 0.30 * Math.sin(t * 0.32);
+        var c2 = 0.88 + 0.26 * Math.sin(t * 0.26 + 2.1);
+        var b1 = Math.exp(-Math.pow((diag - c1) / 0.22, 2));
+        var b2 = Math.exp(-Math.pow((diag - c2) / 0.24, 2));
+        var band = Math.min(1.35, b1 * 1.25 + b2 * 1.05);
+
+        var inten = Math.pow(v, 1.9) * band * amp;
+        if (inten < 0.05) continue;
+
+        // dots half the previous size, solid teal, no glow
+        var r = 0.25 + inten * 2.15;
+        ctx.globalAlpha = Math.min(1, inten * 2.0) * op;
+        ctx.fillStyle = '#0be9b3';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 6.2832);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- setup ----
+  function evaluateMode() {
+    isStatic = reduced || window.innerWidth <= 960;
+    document.body.classList.toggle('static-mode', isStatic);
+  }
+
+  function goStatic() {
+    root.style.setProperty('--dim', '0');
+    gridWrap.style.transform = '';
+    lead.style.opacity = '';
+    lead.style.transform = '';
+  }
+
+  function init() {
+    evaluateMode();
+    sizeStage();
+    if (isStatic) goStatic();
+    else onScroll();
+  }
+
+  window.addEventListener('scroll', function () { if (!isStatic) onScroll(); }, { passive: true });
+  window.addEventListener('resize', function () {
+    evaluateMode();
+    sizeStage();
+    if (isStatic) goStatic();
+    else onScroll();
+  });
+
+  requestAnimationFrame(drawWaves);
+  // wait a tick for fonts/layout
+  window.addEventListener('load', init);
+  init();
+})();
+</script>
+</body>
+</html>
